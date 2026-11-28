@@ -1,0 +1,54 @@
+# Save as .github/workflows/release-please.yml in the consuming package repository.
+# Configure npm Trusted Publishing with this exact caller workflow filename.
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: npm dist-tag for a publish-only run (does not create a GitHub release).
+        required: true
+        default: latest
+        type: choice
+        options: [latest, next, beta]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: >-
+      always() && !cancelled() && (github.event_name == 'workflow_dispatch' ||
+      (needs.release-please.result == 'success' && needs.release-please.outputs.release_created == 'true'))
+    uses: shubhamtaywade82/npm-release-kit/.github/workflows/npm-publish.yml@{{KIT_REF}}
+    with:
+      ref: ${{ needs.release-please.outputs.tag_name || github.sha }}
+      dist-tag: ${{ inputs.tag || 'latest' }}
+      package-directory: "{{PACKAGE_DIRECTORY}}"
+      install-directory: "{{INSTALL_DIRECTORY}}"
+      package-manager: "{{PACKAGE_MANAGER}}"
+      node-version: "{{NODE_VERSION}}"
+      verify-script: "{{VERIFY_SCRIPT}}"
+      build-script: "{{BUILD_SCRIPT}}"
+      trusted-workflow-file: "{{TRUSTED_WORKFLOW_FILE}}"
+      kit-ref: "{{KIT_REF}}"
+    permissions:
+      contents: read
+      id-token: write

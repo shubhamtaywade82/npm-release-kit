@@ -1,0 +1,54 @@
+{
+  "name": "@nemesis-oss/npm-release-kit",
+  "version": "0.1.0",
+  "description": "A security-first, reusable npm release toolkit for GitHub Actions and local developer workflows.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "bin": {
+    "npm-release-kit": "./bin/npm-release-kit.js"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./semver": "./src/lib/semver.js",
+    "./dist-tag": "./src/lib/dist-tag.js",
+    "./manifest": "./src/lib/manifest.js",
+    "./pack": "./src/lib/pack.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "scripts/",
+    "templates/",
+    "schemas/",
+    "docs/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:ci": "node --test --test-reporter=spec",
+    "check": "npm run test && npm run release:check",
+    "release:check": "node ./scripts/verify-package.mjs",
+    "release:verify": "node ./bin/npm-release-kit.js verify-published",
+    "prepublishOnly": "npm run check",
+    "release:preview": "node ./bin/npm-release-kit.js preview",
+    "release:publish": "node ./bin/npm-release-kit.js dispatch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhamtaywade82/npm-release-kit.git"
+  },
+  "homepage": "https://github.com/shubhamtaywade82/npm-release-kit#readme",
+  "bugs": {
+    "url": "https://github.com/shubhamtaywade82/npm-release-kit/issues"
+  },
+  "author": "Nemesis OSS"
+}

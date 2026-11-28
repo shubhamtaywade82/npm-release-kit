@@ -1,7 +1,8 @@
 {
   "name": "@nemesis-oss/release-oidc-canary",
-  "version": "0.0.0",
-  "description": "Throwaway canary that proves npm trusted publishing (OIDC) and provenance for the Nemesis OSS release kit. Do not depend on it.",
+  "version": "0.1.0-canary.1",
+  "description": "Throwaway canary for the Nemesis OSS npm release kit. Proves npm trusted publishing (OIDC) and provenance end to end. Do not depend on it.",
+  "license": "UNLICENSED",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -12,7 +13,9 @@
     "index.js"
   ],
   "sideEffects": false,
-  "license": "UNLICENSED",
+  "scripts": {
+    "check": "node --test test/index.test.js"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/shubhamtaywade82/npm-release-kit.git",
@@ -23,6 +26,6 @@
     "provenance": true
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.14.0"
   }
 }

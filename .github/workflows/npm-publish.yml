@@ -1,0 +1,377 @@
+name: NPM Publish (Reusable)
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git tag, branch, or commit to publish. Release Please callers should pass tag_name.
+        required: false
+        type: string
+        default: ''
+      dist-tag:
+        description: npm dist-tag (latest, next, beta, etc.).
+        required: false
+        type: string
+        default: latest
+      package-directory:
+        description: Repository-relative directory containing the publishable package.json.
+        required: false
+        type: string
+        default: .
+      install-directory:
+        description: Repository-relative directory containing the lockfile/workspace root.
+        required: false
+        type: string
+        default: .
+      package-manager:
+        description: Dependency installer used by the repository.
+        required: false
+        type: string
+        default: npm
+      node-version:
+        description: Node.js runtime used for verification and publication.
+        required: false
+        type: string
+        default: '24'
+      verify-script:
+        description: Required package.json script to run as the release quality gate.
+        required: true
+        type: string
+      build-script:
+        description: Optional package.json build script to run after verification.
+        required: false
+        type: string
+        default: ''
+      expected-package-name:
+        description: Optional exact package name assertion, useful for monorepos.
+        required: false
+        type: string
+        default: ''
+      trusted-workflow-file:
+        description: Top-level caller workflow filename configured as the npm Trusted Publisher.
+        required: true
+        type: string
+      kit-ref:
+        description: npm-release-kit ref used for validators. Pin to a reviewed tag or SHA.
+        required: false
+        type: string
+        default: c420c1539a470d0784978cc6d8c7036693bb5b79
+    secrets:
+      NPM_READ_TOKEN:
+        description: Optional read-only npm token for installing private dependencies. Never used to publish.
+        required: false
+
+concurrency:
+  group: npm-publish-${{ github.repository }}-${{ inputs.dist-tag }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify and package (no publish credentials)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      package_name: ${{ steps.package.outputs.package_name }}
+      package_version: ${{ steps.package.outputs.package_version }}
+      tarball: ${{ steps.artifact.outputs.tarball }}
+      sha256: ${{ steps.artifact.outputs.sha256 }}
+    steps:
+      - name: Checkout the exact release source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Confirm release ref matches the triggering commit
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          actual_commit="$(git rev-parse HEAD)"
+          if [[ "$actual_commit" != "$EXPECTED_COMMIT" ]]; then
+            echo "::error::The selected release ref resolves to $actual_commit but the workflow event is $EXPECTED_COMMIT. Refusing to publish an artifact with mismatched provenance."
+            exit 1
+          fi
+
+      - name: Checkout npm-release-kit validators
+        uses: actions/checkout@v7
+        with:
+          repository: shubhamtaywade82/npm-release-kit
+          ref: ${{ inputs.kit-ref }}
+          path: .npm-release-kit
+          persist-credentials: false
+
+      - name: Validate workflow inputs
+        env:
+          NPM_RELEASE_DIST_TAG: ${{ inputs.dist-tag }}
+          NPM_RELEASE_PACKAGE_DIRECTORY: ${{ inputs.package-directory }}
+          NPM_RELEASE_INSTALL_DIRECTORY: ${{ inputs.install-directory }}
+          NPM_RELEASE_PACKAGE_MANAGER: ${{ inputs.package-manager }}
+          NPM_RELEASE_VERIFY_SCRIPT: ${{ inputs.verify-script }}
+          NPM_RELEASE_BUILD_SCRIPT: ${{ inputs.build-script }}
+          NPM_RELEASE_TRUSTED_WORKFLOW: ${{ inputs.trusted-workflow-file }}
+          NPM_RELEASE_NODE_VERSION: ${{ inputs.node-version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$NPM_RELEASE_DIST_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,213}$ ]]; then
+            echo "::error::Invalid npm dist-tag."
+            exit 1
+          fi
+          if [[ "$NPM_RELEASE_DIST_TAG" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[-0-9A-Za-z.]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::A dist-tag cannot be a semantic version."
+            exit 1
+          fi
+          for value in "$NPM_RELEASE_PACKAGE_DIRECTORY" "$NPM_RELEASE_INSTALL_DIRECTORY"; do
+            if [[ "$value" = /* || "/$value/" == *"/../"* || -z "$value" ]]; then
+              echo "::error::Package and install directories must be safe repository-relative paths."
+              exit 1
+            fi
+          done
+          if [[ "$NPM_RELEASE_NODE_VERSION" == "22" ]]; then
+            :
+          elif [[ "$NPM_RELEASE_NODE_VERSION" =~ ^22\.([0-9]+)(\.([0-9]+))?$ ]]; then
+            if (( BASH_REMATCH[1] < 14 )); then
+              echo "::error::Node 22.14.0 or newer is required for npm Trusted Publishing."
+              exit 1
+            fi
+          elif [[ ! "$NPM_RELEASE_NODE_VERSION" =~ ^24(\.[0-9]+(\.[0-9]+)?)?$ ]]; then
+            echo "::error::node-version must select Node 22.14.0+ or Node 24."
+            exit 1
+          fi
+          if [[ ! "$NPM_RELEASE_PACKAGE_MANAGER" =~ ^(npm|pnpm)$ ]]; then
+            echo "::error::package-manager must be npm or pnpm."
+            exit 1
+          fi
+          if [[ ! "$NPM_RELEASE_VERIFY_SCRIPT" =~ ^[A-Za-z0-9:_-]+$ ]]; then
+            echo "::error::verify-script must be a package.json script name."
+            exit 1
+          fi
+          if [[ -n "$NPM_RELEASE_BUILD_SCRIPT" && ! "$NPM_RELEASE_BUILD_SCRIPT" =~ ^[A-Za-z0-9:_-]+$ ]]; then
+            echo "::error::build-script must be empty or a package.json script name."
+            exit 1
+          fi
+          if [[ ! "$NPM_RELEASE_TRUSTED_WORKFLOW" =~ ^[A-Za-z0-9._-]+\.ya?ml$ ]]; then
+            echo "::error::trusted-workflow-file must be a workflow filename."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          package-manager-cache: false
+
+      - name: Set up pnpm
+        if: inputs.package-manager == 'pnpm'
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Pin npm for consistent package inspection
+        run: npm install --global npm@^11.21.0 --ignore-scripts
+
+      - name: Install dependencies (npm)
+        if: inputs.package-manager == 'npm'
+        working-directory: ${{ inputs.install-directory }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
+        run: npm ci --ignore-scripts
+
+      - name: Install dependencies (pnpm)
+        if: inputs.package-manager == 'pnpm'
+        working-directory: ${{ inputs.install-directory }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Verify configured quality gate exists
+        working-directory: ${{ inputs.package-directory }}
+        env:
+          VERIFY_SCRIPT: ${{ inputs.verify-script }}
+          BUILD_SCRIPT: ${{ inputs.build-script }}
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const verify = process.env.VERIFY_SCRIPT;
+          const build = process.env.BUILD_SCRIPT;
+          if (!pkg.scripts?.[verify]) throw new Error(`Required release verification script "${verify}" is missing from package.json.`);
+          if (build && !pkg.scripts?.[build]) throw new Error(`Configured build script "${build}" is missing from package.json.`);
+          console.log(`Release verification script: ${verify}`);
+          console.log(`Build script: ${build || '(not configured)'}`);
+          NODE
+
+      - name: Run release verification
+        working-directory: ${{ inputs.package-directory }}
+        env:
+          NPM_RELEASE_VERIFY_SCRIPT: ${{ inputs.verify-script }}
+          NPM_RELEASE_PACKAGE_MANAGER: ${{ inputs.package-manager }}
+        run: |
+          set -euo pipefail
+          if [[ "$NPM_RELEASE_PACKAGE_MANAGER" == "pnpm" ]]; then
+            pnpm run "$NPM_RELEASE_VERIFY_SCRIPT"
+          else
+            npm run "$NPM_RELEASE_VERIFY_SCRIPT"
+          fi
+
+      - name: Build package
+        if: inputs.build-script != ''
+        working-directory: ${{ inputs.package-directory }}
+        env:
+          NPM_RELEASE_BUILD_SCRIPT: ${{ inputs.build-script }}
+          NPM_RELEASE_PACKAGE_MANAGER: ${{ inputs.package-manager }}
+        run: |
+          set -euo pipefail
+          if [[ "$NPM_RELEASE_PACKAGE_MANAGER" == "pnpm" ]]; then
+            pnpm run "$NPM_RELEASE_BUILD_SCRIPT"
+          else
+            npm run "$NPM_RELEASE_BUILD_SCRIPT"
+          fi
+
+      - name: Validate manifest, tarball entry points, repository identity and duplicate version
+        id: package
+        env:
+          NPM_RELEASE_PACKAGE_DIRECTORY: ${{ inputs.package-directory }}
+          NPM_RELEASE_EXPECTED_PACKAGE_NAME: ${{ inputs.expected-package-name }}
+          NPM_RELEASE_EXPECTED_REPOSITORY: github.com/${{ github.repository }}
+          NPM_RELEASE_CHECK_REGISTRY: 'true'
+          NPM_RELEASE_DIST_TAG: ${{ inputs.dist-tag }}
+        run: node .npm-release-kit/scripts/verify-package.mjs
+
+      - name: Create the exact npm tarball to publish
+        id: artifact
+        env:
+          NPM_RELEASE_PACKAGE_DIRECTORY: ${{ inputs.package-directory }}
+          NPM_RELEASE_ARTIFACT_DIRECTORY: .release-artifacts
+        run: node .npm-release-kit/scripts/create-release-artifact.mjs
+
+      - name: Upload verified package artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-release-package
+          # The artifact directory is dot-prefixed. upload-artifact excludes hidden
+          # paths by default, which made the upload find nothing. The directory only
+          # holds the tarball and its SHA256SUMS, which this workflow creates itself.
+          include-hidden-files: true
+          path: |
+            .release-artifacts/*.tgz
+            .release-artifacts/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish verified artifact (OIDC only)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # The source checkout is used only as provenance context. No consumer scripts run in this privileged job.
+      - name: Checkout the exact source commit for provenance context
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+          path: .release-source
+          persist-credentials: false
+
+      - name: Confirm publish source matches the triggering commit
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          actual_commit="$(git -C .release-source rev-parse HEAD)"
+          if [[ "$actual_commit" != "$EXPECTED_COMMIT" ]]; then
+            echo "::error::The publish source does not match the commit that minted the OIDC identity."
+            exit 1
+          fi
+
+      # Only the trusted toolkit and a source checkout used as provenance context are present.
+      # No consumer dependency install hooks, tests or build scripts run in this privileged job.
+      - name: Checkout npm-release-kit post-publish verifier
+        uses: actions/checkout@v7
+        with:
+          repository: shubhamtaywade82/npm-release-kit
+          ref: ${{ inputs.kit-ref }}
+          path: .npm-release-kit
+          persist-credentials: false
+
+      - name: Download the verified npm tarball
+        uses: actions/download-artifact@v8
+        with:
+          name: npm-release-package
+          path: .release-artifacts
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+          package-manager-cache: false
+
+      - name: Pin npm for OIDC dist-tag support
+        run: npm install --global npm@^11.21.0 --ignore-scripts
+
+      - name: Verify trusted publisher caller identity
+        env:
+          EXPECTED_WORKFLOW_FILE: ${{ inputs.trusted-workflow-file }}
+          EXPECTED_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          (async () => {
+            const requestUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+            const requestToken = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+            if (!requestUrl || !requestToken) {
+              throw new Error('GitHub OIDC endpoint unavailable. Grant id-token: write to both caller and reusable workflow.');
+            }
+            const url = new URL(requestUrl);
+            url.searchParams.set('audience', 'npm');
+            const response = await fetch(url, { headers: { authorization: `Bearer ${requestToken}` } });
+            if (!response.ok) throw new Error(`GitHub OIDC token request failed with HTTP ${response.status}.`);
+            const { value } = await response.json();
+            const payload = JSON.parse(Buffer.from(value.split('.')[1], 'base64url').toString('utf8'));
+            const callerFile = (payload.workflow_ref ?? '').split('/').at(-1)?.split('@')[0];
+            console.log(`OIDC repository: ${payload.repository ?? '(missing)'}`);
+            console.log(`OIDC caller workflow: ${callerFile ?? '(missing)'}`);
+            console.log(`OIDC reusable workflow: ${(payload.job_workflow_ref ?? '').split('@')[0] || '(missing)'}`);
+            if (payload.repository !== process.env.EXPECTED_REPOSITORY) {
+              throw new Error('OIDC repository claim does not match the calling repository.');
+            }
+            if (callerFile !== process.env.EXPECTED_WORKFLOW_FILE) {
+              throw new Error(`npm Trusted Publisher must name caller workflow "${process.env.EXPECTED_WORKFLOW_FILE}" (received "${callerFile}").`);
+            }
+            console.log('Caller identity matches the configured npm Trusted Publisher workflow filename. npm will independently validate the OIDC signature and trust relationship.');
+          })().catch((error) => { console.error(error.message); process.exit(1); });
+          NODE
+
+      - name: Verify uploaded artifact checksum
+        working-directory: .release-artifacts
+        run: sha256sum --check SHA256SUMS
+
+      - name: Publish the verified tarball to npm
+        working-directory: .release-source
+        env:
+          NPM_RELEASE_DIST_TAG: ${{ inputs.dist-tag }}
+          NPM_RELEASE_TARBALL: ${{ needs.verify.outputs.tarball }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$NPM_RELEASE_TARBALL" =~ ^[A-Za-z0-9._-]+\.tgz$ ]]; then
+            echo "::error::Unexpected tarball filename."
+            exit 1
+          fi
+          npm publish "../.release-artifacts/$NPM_RELEASE_TARBALL" --registry https://registry.npmjs.org/ --access public --tag "$NPM_RELEASE_DIST_TAG" --ignore-scripts
+
+      - name: Verify registry version and dist-tag
+        env:
+          NPM_RELEASE_PACKAGE_NAME: ${{ needs.verify.outputs.package_name }}
+          NPM_RELEASE_PACKAGE_VERSION: ${{ needs.verify.outputs.package_version }}
+          NPM_RELEASE_DIST_TAG: ${{ inputs.dist-tag }}
+          NPM_RELEASE_VERIFY_ATTEMPTS: '8'
+          NPM_RELEASE_VERIFY_DELAY_MS: '5000'
+        run: node .npm-release-kit/scripts/verify-published.mjs
