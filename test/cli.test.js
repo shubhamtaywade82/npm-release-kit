@@ -42,7 +42,7 @@ test('init creates a package config and a rendered Release Please caller workflo
     assert.equal(config.release.trustedWorkflowFile, 'release-please.yml');
 
     const workflow = await readFile(join(directory, '.github/workflows/release-please.yml'), 'utf8');
-    assert.match(workflow, /npm-release-kit\/\.github\/workflows\/npm-publish\.yml@v0\.1\.0/);
+    assert.match(workflow, /npm-release-kit\/\.github\/workflows\/npm-publish\.yml@c420c1539a470d0784978cc6d8c7036693bb5b79/);
     assert.match(workflow, /package-manager: "pnpm"/);
     assert.match(workflow, /verify-script: "test"/);
     assert.doesNotMatch(workflow, /\{\{[A-Z_]+\}\}/);

@@ -55,7 +55,7 @@ on:
         description: npm-release-kit ref used for validators. Pin to a reviewed tag or SHA.
         required: false
         type: string
-        default: v1
+        default: c420c1539a470d0784978cc6d8c7036693bb5b79
     secrets:
       NPM_READ_TOKEN:
         description: Optional read-only npm token for installing private dependencies. Never used to publish.
