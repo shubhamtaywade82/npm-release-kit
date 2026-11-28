@@ -1,0 +1,39 @@
+# Save as .github/workflows/release-manual.yml in the consuming package repository.
+# Configure npm Trusted Publishing with this exact workflow filename.
+# This is a publish-only workflow: it does not change package.json, create a tag,
+# or create a GitHub Release. Use Release Please for standard versioned releases.
+name: Manual NPM Publish (canary)
+
+on:
+  workflow_dispatch:
+    inputs:
+      # Select the branch to dispatch from in the GitHub Actions UI.
+      # The reusable workflow publishes this exact event SHA for provenance alignment.
+      tag:
+        description: npm dist-tag.
+        required: true
+        default: next
+        type: choice
+        options: [latest, next, beta]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    uses: shubhamtaywade82/npm-release-kit/.github/workflows/npm-publish.yml@main
+    with:
+      ref: ${{ github.sha }}
+      dist-tag: ${{ inputs.tag }}
+      package-directory: "canary"
+      install-directory: "canary"
+      package-manager: "npm"
+      node-version: "24"
+      verify-script: "check"
+      build-script: ""
+      trusted-workflow-file: "release-manual.yml"
+      kit-ref: "main"
+    permissions:
+      contents: read
+      id-token: write
