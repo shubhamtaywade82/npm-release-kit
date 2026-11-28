@@ -47,7 +47,7 @@ jobs:
       node-version: '24'
       verify-script: check
       trusted-workflow-file: release-please.yml
-      kit-ref: c420c1539a470d0784978cc6d8c7036693bb5b79
+      kit-ref: 4b0ed864b8ee32cb2048c6949ef303be8aa60bb1
     permissions:
       contents: read
       id-token: write
