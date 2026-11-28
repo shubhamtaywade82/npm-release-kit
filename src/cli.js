@@ -16,7 +16,7 @@ function parseArgs(args) {
   const options = {};
   for (let index = 0; index < rest.length; index += 1) {
     const token = rest[index];
-    if (!token.startsWith('--')) throw new Error(`Unexpected argument: \${token}`);
+    if (!token.startsWith('--')) throw new Error(`Unexpected argument: ${token}`);
     const [rawKey, inlineValue] = token.slice(2).split('=', 2);
     const key = rawKey.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
     if (inlineValue !== undefined) options[key] = inlineValue;
@@ -35,15 +35,15 @@ async function loadManifest(packageDirectory = '.') {
   try {
     return { manifest: await readJson(path), path };
   } catch (error) {
-    if (error.code === 'ENOENT') throw new Error(`package.json not found at \${path}.`);
-    if (error instanceof SyntaxError) throw new Error(`Invalid JSON in \${path}: \${error.message}`);
+    if (error.code === 'ENOENT') throw new Error(`package.json not found at ${path}.`);
+    if (error instanceof SyntaxError) throw new Error(`Invalid JSON in ${path}: ${error.message}`);
     throw error;
   }
 }
 
 function printCheck(name, passed, detail = '') {
   const mark = passed ? 'PASS' : 'FAIL';
-  console.log(`  [\${mark}] \${name}\${detail ? ` — \${detail}` : ''}`);
+  console.log(`  [${mark}] ${name}${detail ? ` — ${detail}` : ''}`);
 }
 
 function yamlQuotedContents(value) {
@@ -82,13 +82,13 @@ async function commandInit(options) {
     const templateName = workflowKind === 'manual' ? 'release-manual.yml' : 'release-please.yml';
     const workflowDirectory = resolve(options.workflowDirectory ?? '.github/workflows');
     const workflowPath = resolve(workflowDirectory, templateName);
-    if (workflowPath !== workflowDirectory && !workflowPath.startsWith(`\${workflowDirectory}\${sep}`)) {
+    if (workflowPath !== workflowDirectory && !workflowPath.startsWith(`${workflowDirectory}${sep}`)) {
       throw new Error('Workflow path must remain inside the selected workflow directory.');
     }
     for (const path of [configPath, workflowPath]) {
       try {
         await access(path);
-        if (!options.force) throw new Error(`\${path} already exists. Use --force to replace it.`);
+        if (!options.force) throw new Error(`${path} already exists. Use --force to replace it.`);
       } catch (error) {
         if (error.code !== 'ENOENT') throw error;
       }
@@ -106,16 +106,16 @@ async function commandInit(options) {
       TRUSTED_WORKFLOW_FILE: yamlQuotedContents(config.release.trustedWorkflowFile),
     };
     const workflow = Object.entries(replacements).reduce(
-      (content, [key, value]) => content.replaceAll(`{{\${key}}}`, value),
+      (content, [key, value]) => content.replaceAll(`{{${key}}}`, value),
       template,
     );
     await mkdir(dirname(workflowPath), { recursive: true });
     await writeFile(workflowPath, workflow, 'utf8');
-    console.log(`Created \${workflowPath}`);
+    console.log(`Created ${workflowPath}`);
   } else {
     try {
       await access(configPath);
-      if (!options.force) throw new Error(`\${configPath} already exists. Use --force to replace it.`);
+      if (!options.force) throw new Error(`${configPath} already exists. Use --force to replace it.`);
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
     }
@@ -123,14 +123,14 @@ async function commandInit(options) {
 
   validateConfig(config);
   await mkdir(dirname(configPath), { recursive: true });
-  await writeFile(configPath, `\${JSON.stringify(config, null, 2)}\n`, 'utf8');
-  console.log(`Created \${configPath}`);
-  console.log(`Detected package: \${manifest.name ?? '(name missing)'}@\${manifest.version ?? '(version missing)'}`);
-  console.log(`Package manager: \${config.packageManager}`);
-  console.log(`Verification script: \${verifyScript}`);
-  console.log(`Build script: \${config.buildScript || '(included in verification or not configured)'}`);
-  console.log(`Trusted workflow: \${config.release.trustedWorkflowFile}`);
-  console.log(`Kit ref: \${config.release.kitRef}`);
+  await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
+  console.log(`Created ${configPath}`);
+  console.log(`Detected package: ${manifest.name ?? '(name missing)'}@${manifest.version ?? '(version missing)'}`);
+  console.log(`Package manager: ${config.packageManager}`);
+  console.log(`Verification script: ${verifyScript}`);
+  console.log(`Build script: ${config.buildScript || '(included in verification or not configured)'}`);
+  console.log(`Trusted workflow: ${config.release.trustedWorkflowFile}`);
+  console.log(`Kit ref: ${config.release.kitRef}`);
   console.log('Review the generated config and caller workflow before enabling npm Trusted Publishing.');
 }
 
@@ -150,14 +150,14 @@ async function commandCheck(options) {
     expectedRepository: options.expectedRepository,
     access: config?.publish.access,
   });
-  console.log(`\nNPM Release Preflight: \${manifest.name ?? '(unknown package)'}@\${manifest.version ?? '(unknown version)'}`);
+  console.log(`\nNPM Release Preflight: ${manifest.name ?? '(unknown package)'}@${manifest.version ?? '(unknown version)'}`);
   printCheck('Package manifest', validation.valid, validation.valid ? 'metadata is valid' : 'metadata errors found');
-  for (const warning of validation.warnings) console.warn(`  [WARN] \${warning}`);
-  for (const error of validation.errors) console.error(`  [FAIL] \${error}`);
+  for (const warning of validation.warnings) console.warn(`  [WARN] ${warning}`);
+  for (const error of validation.errors) console.error(`  [FAIL] ${error}`);
 
   if (config?.verifyScript && !manifest.scripts?.[config.verifyScript]) {
-    printCheck('Verification script', false, `"\${config.verifyScript}" is not defined in package.json`);
-    validation.errors.push(`Missing verification script: \${config.verifyScript}`);
+    printCheck('Verification script', false, `"${config.verifyScript}" is not defined in package.json`);
+    validation.errors.push(`Missing verification script: ${config.verifyScript}`);
   } else if (config?.verifyScript) {
     printCheck('Verification script', true, config.verifyScript);
   }
@@ -167,8 +167,8 @@ async function commandCheck(options) {
     try {
       const packJson = runPackInspection({ cwd: resolve(packageDirectory) });
       const pack = inspectPack(manifest, packJson);
-      printCheck('npm tarball', pack.valid, `\${pack.fileCount} files, \${(pack.unpackedSize / 1024).toFixed(1)} KiB unpacked`);
-      for (const error of pack.errors) console.error(`  [FAIL] \${error}`);
+      printCheck('npm tarball', pack.valid, `${pack.fileCount} files, ${(pack.unpackedSize / 1024).toFixed(1)} KiB unpacked`);
+      for (const error of pack.errors) console.error(`  [FAIL] ${error}`);
       validation.errors.push(...pack.errors);
     } catch (error) {
       printCheck('npm tarball', false, error.message);
@@ -194,7 +194,7 @@ async function commandCheck(options) {
     if (!clean && options.ci) validation.errors.push('Git working tree must be clean in CI release mode.');
   }
 
-  if (validation.errors.length) throw new Error(`Release preflight failed with \${validation.errors.length} error(s).`);
+  if (validation.errors.length) throw new Error(`Release preflight failed with ${validation.errors.length} error(s).`);
   console.log('\n✔ Release preflight passed.');
 }
 
@@ -203,15 +203,15 @@ async function commandPreview(options) {
   const { manifest } = await loadManifest(packageDirectory);
   const bump = options.bump ?? 'patch';
   const nextVersion = options.version ?? bumpSemver(manifest.version, bump, options.preid ?? 'beta');
-  if (!parseSemver(nextVersion)) throw new Error(`Invalid target version: \${nextVersion}`);
+  if (!parseSemver(nextVersion)) throw new Error(`Invalid target version: ${nextVersion}`);
   const distTag = options.tag ?? (bump === 'prerelease' ? options.preid ?? 'beta' : 'latest');
   assertDistTag(distTag);
   console.log('\nNPM Release Preview');
-  console.log(`  Package:       \${manifest.name}`);
-  console.log(`  Current:       \${manifest.version}`);
-  console.log(`  Proposed:      \${nextVersion}`);
-  console.log(`  Bump:          \${bump}`);
-  console.log(`  Dist-tag:      \${distTag}`);
+  console.log(`  Package:       ${manifest.name}`);
+  console.log(`  Current:       ${manifest.version}`);
+  console.log(`  Proposed:      ${nextVersion}`);
+  console.log(`  Bump:          ${bump}`);
+  console.log(`  Dist-tag:      ${distTag}`);
   console.log(`  Registry:      https://registry.npmjs.org`);
   console.log('\nNo files were modified. Versioning remains owned by the repository release process.');
 }
@@ -221,7 +221,7 @@ async function commandVerifyPublished(options) {
   const version = options.version ?? manifest.version;
   const distTag = options.tag;
   const result = await verifyPublishedVersion(manifest.name, version, { distTag });
-  console.log(`✔ Verified \${result.name}@\${result.version}\${distTag ? ` (\${distTag})` : ''} on npm.`);
+  console.log(`✔ Verified ${result.name}@${result.version}${distTag ? ` (${distTag})` : ''} on npm.`);
 }
 
 async function commandDispatch(options) {
@@ -234,13 +234,13 @@ async function commandDispatch(options) {
     throw new Error('Use --workflow with a workflow filename such as release-please.yml or release-manual.yml.');
   }
   const ref = options.ref ?? 'main';
-  if (!/^[A-Za-z0-9._/-]+$/.test(ref) || ref.includes('..')) throw new Error(`Invalid Git ref: \${ref}`);
+  if (!/^[A-Za-z0-9._/-]+$/.test(ref) || ref.includes('..')) throw new Error(`Invalid Git ref: ${ref}`);
   const tag = assertDistTag(options.tag ?? 'latest');
-  const args = ['workflow', 'run', workflow, '--ref', ref, '-f', `tag=\${tag}`];
+  const args = ['workflow', 'run', workflow, '--ref', ref, '-f', `tag=${tag}`];
   const result = spawnSync('gh', args, { encoding: 'utf8', stdio: 'inherit', windowsHide: true });
-  if (result.error) throw new Error(`Unable to run GitHub CLI (gh): \${result.error.message}`);
-  if (result.status !== 0) throw new Error(`GitHub workflow dispatch failed with exit code \${result.status}.`);
-  console.log(`✔ Dispatched \${workflow} on \${ref} with dist-tag "\${tag}".`);
+  if (result.error) throw new Error(`Unable to run GitHub CLI (gh): ${result.error.message}`);
+  if (result.status !== 0) throw new Error(`GitHub workflow dispatch failed with exit code ${result.status}.`);
+  console.log(`✔ Dispatched ${workflow} on ${ref} with dist-tag "${tag}".`);
 }
 
 function printHelp() {
@@ -277,5 +277,5 @@ export async function runCli(args) {
   if (command === 'verify-published') return commandVerifyPublished(options);
   if (command === 'dispatch') return commandDispatch(options);
   if (command === 'help' || command === '--help' || command === '-h') return printHelp();
-  throw new Error(`Unknown command "\${command}". Run "npm-release-kit help".`);
+  throw new Error(`Unknown command "${command}". Run "npm-release-kit help".`);
 }
