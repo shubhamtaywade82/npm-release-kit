@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   publish:
-    uses: shubhamtaywade82/npm-release-kit/.github/workflows/npm-publish.yml@c420c1539a470d0784978cc6d8c7036693bb5b79
+    uses: shubhamtaywade82/npm-release-kit/.github/workflows/npm-publish.yml@abe724f020a9d60551556ef9e8c3ab77472e3fee
     with:
       ref: ${{ github.sha }}
       dist-tag: ${{ inputs.tag }}
@@ -33,7 +33,7 @@ jobs:
       verify-script: "check"
       build-script: ""
       trusted-workflow-file: "release-manual.yml"
-      kit-ref: "c420c1539a470d0784978cc6d8c7036693bb5b79"
+      kit-ref: "abe724f020a9d60551556ef9e8c3ab77472e3fee"
     permissions:
       contents: read
       id-token: write
