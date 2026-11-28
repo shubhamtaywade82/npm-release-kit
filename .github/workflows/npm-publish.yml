@@ -336,7 +336,12 @@ jobs:
             if (!response.ok) throw new Error(`GitHub OIDC token request failed with HTTP ${response.status}.`);
             const { value } = await response.json();
             const payload = JSON.parse(Buffer.from(value.split('.')[1], 'base64url').toString('utf8'));
-            const callerFile = (payload.workflow_ref ?? '').split('/').at(-1)?.split('@')[0];
+            // The kit checkout is already present in this job (.npm-release-kit, pinned to kit-ref).
+            // The filename parser lives there so it is unit-tested in test/oidc.test.js.
+            const { pathToFileURL } = await import('node:url');
+            const { resolve } = await import('node:path');
+            const { callerWorkflowFile } = await import(pathToFileURL(resolve('.npm-release-kit/src/lib/oidc.js')).href);
+            const callerFile = callerWorkflowFile(payload.workflow_ref);
             console.log(`OIDC repository: ${payload.repository ?? '(missing)'}`);
             console.log(`OIDC caller workflow: ${callerFile ?? '(missing)'}`);
             console.log(`OIDC reusable workflow: ${(payload.job_workflow_ref ?? '').split('@')[0] || '(missing)'}`);
