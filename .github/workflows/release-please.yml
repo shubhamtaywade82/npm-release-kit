@@ -1,0 +1,53 @@
+# Release Please owns version calculation, changelog updates, and tags.
+# Configure npm Trusted Publishing for this package with this exact caller filename.
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: npm dist-tag for a publish-only run.
+        required: true
+        default: latest
+        type: choice
+        options: [latest, next, beta]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: >-
+      always() && !cancelled() && (github.event_name == 'workflow_dispatch' ||
+      (needs.release-please.result == 'success' && needs.release-please.outputs.release_created == 'true'))
+    uses: ./.github/workflows/npm-publish.yml
+    with:
+      ref: ${{ needs.release-please.outputs.tag_name || github.sha }}
+      dist-tag: ${{ inputs.tag || 'latest' }}
+      package-directory: .
+      install-directory: .
+      package-manager: npm
+      node-version: '24'
+      verify-script: check
+      trusted-workflow-file: release-please.yml
+      kit-ref: v0.1.0
+    permissions:
+      contents: read
+      id-token: write

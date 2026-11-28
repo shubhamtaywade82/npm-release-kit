@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/shubhamtaywade82/npm-release-kit/main/schemas/config.schema.json",
+  "title": "npm-release-kit configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "packageManager",
+    "nodeVersion",
+    "packageDirectory",
+    "installDirectory",
+    "verifyScript",
+    "buildScript",
+    "publish",
+    "release"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "packageManager": {
+      "enum": [
+        "npm",
+        "pnpm"
+      ]
+    },
+    "nodeVersion": {
+      "type": "string",
+      "pattern": "^(22(\\.(1[4-9]|[2-9][0-9])([.][0-9]+)?)?|24(\\.[0-9]+([.][0-9]+)?)?)$"
+    },
+    "packageDirectory": {
+      "$ref": "#/$defs/relativePath"
+    },
+    "installDirectory": {
+      "$ref": "#/$defs/relativePath"
+    },
+    "verifyScript": {
+      "$ref": "#/$defs/scriptName"
+    },
+    "buildScript": {
+      "anyOf": [
+        {
+          "const": ""
+        },
+        {
+          "$ref": "#/$defs/scriptName"
+        }
+      ]
+    },
+    "publish": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "access",
+        "defaultTag",
+        "provenance",
+        "trustedPublishing"
+      ],
+      "properties": {
+        "access": {
+          "const": "public"
+        },
+        "defaultTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 214,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "provenance": {
+          "type": "boolean"
+        },
+        "trustedPublishing": {
+          "type": "boolean"
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "trustedWorkflowFile",
+        "kitRef",
+        "tagPrefix"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "release-please",
+            "manual"
+          ]
+        },
+        "trustedWorkflowFile": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$"
+        },
+        "kitRef": {
+          "type": "string",
+          "pattern": "^(v[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?|[a-fA-F0-9]{40})$"
+        },
+        "tagPrefix": {
+          "type": "string",
+          "maxLength": 10
+        }
+      }
+    }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "pattern": "(^/|(^|[/\\\\])\\.\\.([/\\\\]|$))"
+      }
+    },
+    "scriptName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9:_-]+$"
+    }
+  }
+}

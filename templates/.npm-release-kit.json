@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/shubhamtaywade82/npm-release-kit/main/schemas/config.schema.json",
+  "packageManager": "npm",
+  "nodeVersion": "24",
+  "packageDirectory": ".",
+  "installDirectory": ".",
+  "verifyScript": "verify:release",
+  "buildScript": "",
+  "publish": {
+    "access": "public",
+    "defaultTag": "latest",
+    "provenance": true,
+    "trustedPublishing": true
+  },
+  "release": {
+    "provider": "release-please",
+    "trustedWorkflowFile": "release-please.yml",
+    "kitRef": "v0.1.0",
+    "tagPrefix": "v"
+  }
+}
