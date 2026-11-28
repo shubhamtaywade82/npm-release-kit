@@ -106,7 +106,7 @@ For repositories that already use Release Please, copy [`templates/release-pleas
 
 For a publish-only manual workflow, copy [`templates/release-manual.yml`](./templates/release-manual.yml) to `.github/workflows/release-manual.yml`. It does not edit `package.json`, create a tag, or create a GitHub Release; the requested version must already exist on the branch selected when dispatching the workflow.
 
-The bootstrap config pins the reusable workflow to the initial implementation commit (`c420c1539a470d0784978cc6d8c7036693bb5b79`), because no version tag exists yet. Keep the reusable workflow and validator `kit-ref` pinned to a reviewed immutable version tag or commit SHA. After the first successful npm publication, create and review the `v0.1.0` tag, then update consumers to that tag in a separate reviewed change.
+The bootstrap config pins the reusable workflow to the initial implementation commit (`c420c1539a470d0784978cc6d8c7036693bb5b79`), because no version tag exists yet. Keep the reusable workflow and validator `kit-ref` pinned to a reviewed immutable version tag or commit SHA. After the first successful npm publication, create and review the `c420c1539a470d0784978cc6d8c7036693bb5b79` tag, then update consumers to that tag in a separate reviewed change.
 
 ### 5. Configure npm Trusted Publishing
 
@@ -235,7 +235,7 @@ Tests use Node's built-in test runner; runtime dependencies are intentionally ze
 
 The initial implementation is intended for pilot adoption. The source repository is the distribution target; the npm package is not considered published until a successful Trusted Publishing workflow and registry verification. Before using the central workflow in production:
 
-1. Configure npm Trusted Publishing for `@nemesis-oss/npm-release-kit`, then publish the kit from the GitHub Actions workflow. The first reusable-workflow reference is pinned to the initial implementation commit SHA; after the first successful publication, create and review the `v0.1.0` tag and update the kit pin in a follow-up change.
+1. Configure npm Trusted Publishing for `@nemesis-oss/npm-release-kit`, then publish the kit from the GitHub Actions workflow. The first reusable-workflow reference is pinned to the initial implementation commit SHA; after the first successful publication, create and review the `c420c1539a470d0784978cc6d8c7036693bb5b79` tag and update the kit pin in a follow-up change.
 2. Configure npm Trusted Publishing for each consuming package using its actual caller workflow filename.
 3. Run a manual prerelease against a disposable test package to validate OIDC and tarball inspection end to end.
 4. Migrate `ollama-sdk` first, then `dhanhq-sdk`, `coindcx-sdk`, `binance-sdk`, and `pine-ts`.
