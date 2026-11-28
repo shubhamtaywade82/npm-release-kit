@@ -253,6 +253,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: npm-release-package
+          # The artifact directory is dot-prefixed. upload-artifact excludes hidden
+          # paths by default, which made the upload find nothing. The directory only
+          # holds the tarball and its SHA256SUMS, which this workflow creates itself.
+          include-hidden-files: true
           path: |
             .release-artifacts/*.tgz
             .release-artifacts/SHA256SUMS
