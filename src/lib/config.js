@@ -19,7 +19,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   release: {
     provider: 'release-please',
     trustedWorkflowFile: 'release-please.yml',
-    kitRef: 'v0.1.0',
+    kitRef: 'c420c1539a470d0784978cc6d8c7036693bb5b79',
     tagPrefix: 'v',
   },
 });
@@ -73,7 +73,7 @@ export function validateConfig(config) {
     errors.push('release.trustedWorkflowFile must be a workflow filename such as "release-please.yml".');
   }
   if (typeof config.release?.kitRef !== 'string' || !(/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(config.release.kitRef) || /^[a-f0-9]{40}$/i.test(config.release.kitRef))) {
-    errors.push('release.kitRef must be an immutable version tag (for example v0.1.0) or a 40-character commit SHA.');
+    errors.push('release.kitRef must be an immutable version tag or a 40-character commit SHA.');
   }
   if (errors.length) throw new Error(`Invalid .npm-release-kit.json:\n${errors.map((item) => `  - ${item}`).join('\n')}`);
   return config;
