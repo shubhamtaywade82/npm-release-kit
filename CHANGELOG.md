@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [0.2.1](https://github.com/shubhamtaywade82/npm-release-kit/compare/v0.2.0...v0.2.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* **publish:** read the caller filename from the workflow_ref claim ([4b0ed86](https://github.com/shubhamtaywade82/npm-release-kit/commit/4b0ed864b8ee32cb2048c6949ef303be8aa60bb1))
+
 ## [0.2.0](https://github.com/shubhamtaywade82/npm-release-kit/compare/v0.1.0...v0.2.0) (2026-11-28)
 
 
