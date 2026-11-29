@@ -20,13 +20,13 @@ test('verification job has no OIDC publish permission', () => {
   assert.doesNotMatch(verify, /id-token:\s*write/);
   assert.match(verify, /npm ci --ignore-scripts/);
   assert.match(verify, /create-release-artifact\.mjs/);
-  assert.match(verify, /actions\/upload-artifact@v7/);
+  assert.match(verify, /actions\/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9/);
 });
 
 test('OIDC publish job receives only the verified tarball and does not run consumer scripts', () => {
   const publish = section('publish');
   assert.match(publish, /id-token: write/);
-  assert.match(publish, /actions\/download-artifact@v8/);
+  assert.match(publish, /actions\/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333/);
   assert.match(publish, /working-directory: \.release-artifacts\s+run: sha256sum --check SHA256SUMS/);
   assert.match(publish, /npm publish .*\$NPM_RELEASE_TARBALL.*--ignore-scripts/);
   assert.doesNotMatch(publish, /npm ci|npm run|pnpm run/);
