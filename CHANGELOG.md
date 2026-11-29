@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [0.2.2](https://github.com/shubhamtaywade82/npm-release-kit/compare/v0.2.1...v0.2.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* update npm-release-kit path in package.json ([1da1949](https://github.com/shubhamtaywade82/npm-release-kit/commit/1da1949351eb5b95535912afd28b6c4ca7a95e46))
+
 ## [0.2.1](https://github.com/shubhamtaywade82/npm-release-kit/compare/v0.2.0...v0.2.1) (2026-11-28)
 
 
