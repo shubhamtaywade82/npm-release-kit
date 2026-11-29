@@ -106,7 +106,7 @@ For repositories that already use Release Please, copy [`templates/release-pleas
 
 For a publish-only manual workflow, copy [`templates/release-manual.yml`](./templates/release-manual.yml) to `.github/workflows/release-manual.yml`. It does not edit `package.json`, create a tag, or create a GitHub Release; the requested version must already exist on the branch selected when dispatching the workflow.
 
-The bootstrap config pins the reusable workflow to the initial implementation commit (`c420c1539a470d0784978cc6d8c7036693bb5b79`), because no version tag exists yet. Keep the reusable workflow and validator `kit-ref` pinned to a reviewed immutable version tag or commit SHA. After the first successful npm publication, create a reviewed `v0.1.0` Git tag pointing to commit `c420c1539a470d0784978cc6d8c7036693bb5b79`, then update consumers to `@v0.1.0` in a separate reviewed change.
+The default `kitRef` and the reusable workflow's `kit-ref` default pin the validators to the reviewed `v0.2.1` release commit (`1f117b186d35ea7ffb3a2501f77d5a0ddf6c7599`). Git tags `v0.2.0` and `v0.2.1` exist, but no npm version has been published yet: the registry returns 404 for `@nemesis-oss/npm-release-kit`, and the release runs for `0.2.0` and `0.2.1` did not publish. A Git tag therefore does not imply a published package. Keep `kit-ref` pinned to a reviewed immutable tag or commit SHA, and move it only in a separate reviewed change after a Trusted Publishing publication is verified.
 
 ### 5. Configure npm Trusted Publishing
 
@@ -159,7 +159,7 @@ This command uses `gh workflow run`; install and authenticate the [GitHub CLI](h
 ## CLI reference
 
 ```text
-npm-release-kit init [--force] [--package-directory .] [--install-directory .] [--config .npm-release-kit.json] [--workflow release-please|manual] [--build-script build] [--kit-ref c420c1539a470d0784978cc6d8c7036693bb5b79]
+npm-release-kit init [--force] [--package-directory .] [--install-directory .] [--config .npm-release-kit.json] [--workflow release-please|manual] [--build-script build] [--kit-ref 1f117b186d35ea7ffb3a2501f77d5a0ddf6c7599]
 npm-release-kit check [--config path] [--package-directory path] [--skip-pack] [--check-registry] [--ci]
 npm-release-kit preview [--bump patch|minor|major|prerelease] [--preid beta] [--version x.y.z] [--tag latest]
 npm-release-kit dispatch --workflow release-please.yml [--ref main] [--tag latest]
@@ -235,7 +235,7 @@ Tests use Node's built-in test runner; runtime dependencies are intentionally ze
 
 The initial implementation is intended for pilot adoption. The source repository is the distribution target; the npm package is not considered published until a successful Trusted Publishing workflow and registry verification. Before using the central workflow in production:
 
-1. Configure npm Trusted Publishing for `@nemesis-oss/npm-release-kit`, then publish the kit from the GitHub Actions workflow. The first reusable-workflow reference is pinned to the initial implementation commit SHA; after the first successful publication, create a reviewed `v0.1.0` tag pointing to commit `c420c1539a470d0784978cc6d8c7036693bb5b79`, then update the kit pin in a follow-up change.
+1. Configure npm Trusted Publishing for `@nemesis-oss/npm-release-kit` before the next release attempt. The package does not yet exist on the npm registry, and the `0.2.0` run failed on a caller-filename preflight bug (fixed in `4b0ed86`) while the `0.2.1` run failed at `npm publish` with `ENEEDAUTH`. The npm-side Trusted Publisher configuration must be verified on npmjs.com (repository `shubhamtaywade82/npm-release-kit`, workflow `release-please.yml`, direct publish allowed). Confirm the first-publish path for a package that does not yet exist before relying on OIDC alone. After a verified publication, move the kit pin in a separate reviewed change.
 2. Configure npm Trusted Publishing for each consuming package using its actual caller workflow filename.
 3. Run a manual prerelease against a disposable test package to validate OIDC and tarball inspection end to end.
 4. Migrate `ollama-sdk` first, then `dhanhq-sdk`, `coindcx-sdk`, `binance-sdk`, and `pine-ts`.
