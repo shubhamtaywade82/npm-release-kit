@@ -37,3 +37,32 @@ export async function verifyPublishedVersion(packageName, version, { registry = 
   }
   return { valid: true, name: metadata.name, version: metadata.version, distTag: distTag ?? null };
 }
+
+/**
+ * Verify a fresh publication, waiting for the registry to catch up. npm says a new version "may take
+ * a few minutes to become available", so a short fixed retry window fails a publish that succeeded.
+ * Delays double from `delayMs` up to `maxDelayMs`; there is no sleep after the last attempt.
+ */
+export async function verifyPublishedWithRetry(packageName, version, {
+  distTag,
+  attempts = 12,
+  delayMs = 5000,
+  maxDelayMs = 30000,
+  verify = verifyPublishedVersion,
+  sleep = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms)),
+  onRetry = () => {},
+} = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await verify(packageName, version, { distTag });
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts) break;
+      const wait = Math.min(delayMs * 2 ** (attempt - 1), maxDelayMs);
+      onRetry({ attempt, attempts, wait, error });
+      await sleep(wait);
+    }
+  }
+  throw lastError;
+}

@@ -377,6 +377,9 @@ jobs:
           NPM_RELEASE_PACKAGE_NAME: ${{ needs.verify.outputs.package_name }}
           NPM_RELEASE_PACKAGE_VERSION: ${{ needs.verify.outputs.package_version }}
           NPM_RELEASE_DIST_TAG: ${{ inputs.dist-tag }}
-          NPM_RELEASE_VERIFY_ATTEMPTS: '8'
+          # npm can take a few minutes to serve a new version. 12 attempts with delays doubling
+          # from 5s to a 30s cap wait about 4.5 minutes before failing a publish that worked.
+          NPM_RELEASE_VERIFY_ATTEMPTS: '12'
           NPM_RELEASE_VERIFY_DELAY_MS: '5000'
+          NPM_RELEASE_VERIFY_MAX_DELAY_MS: '30000'
         run: node .npm-release-kit/scripts/verify-published.mjs

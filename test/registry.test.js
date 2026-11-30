@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkVersionAvailable, packageVersionUrl, verifyPublishedVersion } from '../src/lib/registry.js';
+import { checkVersionAvailable, packageVersionUrl, verifyPublishedVersion, verifyPublishedWithRetry } from '../src/lib/registry.js';
 
 test('packageVersionUrl encodes scoped package names safely', () => {
   assert.equal(packageVersionUrl('@nemesis-oss/sdk', '1.2.3'), 'https://registry.npmjs.org/%40nemesis-oss%2Fsdk/1.2.3');
@@ -47,4 +47,28 @@ test('registry requests receive a bounded abort signal', async () => {
   });
   assert.ok(receivedSignal instanceof AbortSignal);
   assert.equal(receivedSignal.aborted, false);
+});
+
+test('verifyPublishedWithRetry waits with doubling, capped delays until the registry catches up', async () => {
+  const slept = [];
+  let calls = 0;
+  const verify = async () => {
+    calls += 1;
+    if (calls < 5) throw new Error('registry returned HTTP 404');
+    return { valid: true, name: 'pkg', version: '1.0.0', distTag: 'latest' };
+  };
+  const result = await verifyPublishedWithRetry('pkg', '1.0.0', {
+    attempts: 12, delayMs: 5000, maxDelayMs: 30000, verify, sleep: async (ms) => { slept.push(ms); },
+  });
+  assert.equal(result.version, '1.0.0');
+  assert.deepEqual(slept, [5000, 10000, 20000, 30000]);
+});
+
+test('verifyPublishedWithRetry gives up after the last attempt with the last error, without a final sleep', async () => {
+  const slept = [];
+  const verify = async () => { throw new Error('registry returned HTTP 404'); };
+  await assert.rejects(() => verifyPublishedWithRetry('pkg', '1.0.0', {
+    attempts: 3, delayMs: 1000, maxDelayMs: 1500, verify, sleep: async (ms) => { slept.push(ms); },
+  }), /HTTP 404/);
+  assert.deepEqual(slept, [1000, 1500]);
 });
