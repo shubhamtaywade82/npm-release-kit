@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [0.3.0](https://github.com/shubhamtaywade82/npm-release-kit/compare/v0.2.2...v0.3.0) (2026-12-05)
+
+
+### Features
+
+* **release-contracts:** publication contracts, verified first-release status, reviewed-release pins ([e4780b7](https://github.com/shubhamtaywade82/npm-release-kit/commit/e4780b77fe57362c2c9027d33c6f6fa566baa2cb))
+
+
+### Bug Fixes
+
+* **publish:** wait long enough for npm to serve a new version ([0570321](https://github.com/shubhamtaywade82/npm-release-kit/commit/0570321a8d3481ff1a694efa6e0a081e5d425708))
+* **publish:** wait long enough for npm to serve a new version ([bed9481](https://github.com/shubhamtaywade82/npm-release-kit/commit/bed9481e10b174265695e61ccc2c91161a30cef0))
+
 ## [0.2.2](https://github.com/shubhamtaywade82/npm-release-kit/compare/v0.2.1...v0.2.2) (2026-11-29)
 
 
