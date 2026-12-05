@@ -23,6 +23,9 @@ The kit deliberately separates responsibilities:
 | `templates/release-please.yml` | Caller workflow for Release Please repositories |
 | `templates/release-manual.yml` | Publish-only workflow for controlled manual releases |
 | `schemas/config.schema.json` | JSON Schema for `.npm-release-kit.json` |
+| `docs/package-publication-contract.md` | The npm package publication contract (metadata, entry points, tarball hygiene, clean-consumer proof, OIDC mechanics, pin policy) |
+| `docs/gem-release-contract.md` | The Ruby gem release contract and the reusable workflow template for `engineering-workflows` |
+| `docs/release-notes-template.md` | Required release-note sections: supported workflow inputs and tested constraints |
 
 ## Requirements
 
@@ -106,7 +109,9 @@ For repositories that already use Release Please, copy [`templates/release-pleas
 
 For a publish-only manual workflow, copy [`templates/release-manual.yml`](./templates/release-manual.yml) to `.github/workflows/release-manual.yml`. It does not edit `package.json`, create a tag, or create a GitHub Release; the requested version must already exist on the branch selected when dispatching the workflow.
 
-The bootstrap config pins the reusable workflow to the initial implementation commit (`c420c1539a470d0784978cc6d8c7036693bb5b79`), because no version tag exists yet. Keep the reusable workflow and validator `kit-ref` pinned to a reviewed immutable version tag or commit SHA. After the first successful npm publication, create a reviewed `v0.1.0` Git tag pointing to commit `c420c1539a470d0784978cc6d8c7036693bb5b79`, then update consumers to `@v0.1.0` in a separate reviewed change.
+Pin the reusable workflow and the validator `kit-ref` to a **reviewed immutable version tag or commit SHA** — never a moving branch. The defaults now pin the reviewed release `v0.2.2` (`DEFAULT_CONFIG` in `src/lib/config.js`, `.npm-release-kit.json`, and the `kit-ref` default in `npm-publish.yml`); the bootstrap-era SHA pin has been retired. This repository's own publisher pins the reviewed main tip between releases and rotates to the newly reviewed tag at the next release (see the comment in `release-please.yml`).
+
+The publication contract every npm package must satisfy — metadata, entry points, tarball hygiene, clean-consumer proof, OIDC mechanics, pin policy — is defined in [`docs/package-publication-contract.md`](./docs/package-publication-contract.md). The Ruby gem counterpart, hosted by `engineering-workflows` when the first gem consumer is ready, is defined in [`docs/gem-release-contract.md`](./docs/gem-release-contract.md).
 
 ### 5. Configure npm Trusted Publishing
 
@@ -159,7 +164,7 @@ This command uses `gh workflow run`; install and authenticate the [GitHub CLI](h
 ## CLI reference
 
 ```text
-npm-release-kit init [--force] [--package-directory .] [--install-directory .] [--config .npm-release-kit.json] [--workflow release-please|manual] [--build-script build] [--kit-ref c420c1539a470d0784978cc6d8c7036693bb5b79]
+npm-release-kit init [--force] [--package-directory .] [--install-directory .] [--config .npm-release-kit.json] [--workflow release-please|manual] [--build-script build] [--kit-ref v0.2.2]
 npm-release-kit check [--config path] [--package-directory path] [--skip-pack] [--check-registry] [--ci]
 npm-release-kit preview [--bump patch|minor|major|prerelease] [--preid beta] [--version x.y.z] [--tag latest]
 npm-release-kit dispatch --workflow release-please.yml [--ref main] [--tag latest]
@@ -233,12 +238,27 @@ Tests use Node's built-in test runner; runtime dependencies are intentionally ze
 
 ## Project status
 
-The initial implementation is intended for pilot adoption. The source repository is the distribution target; the npm package is not considered published until a successful Trusted Publishing workflow and registry verification. Before using the central workflow in production:
+**Published and verified.** `@nemesis-oss/npm-release-kit` is live on npm:
 
-1. Configure npm Trusted Publishing for `@nemesis-oss/npm-release-kit`, then publish the kit from the GitHub Actions workflow. The first reusable-workflow reference is pinned to the initial implementation commit SHA; after the first successful publication, create a reviewed `v0.1.0` tag pointing to commit `c420c1539a470d0784978cc6d8c7036693bb5b79`, then update the kit pin in a follow-up change.
-2. Configure npm Trusted Publishing for each consuming package using its actual caller workflow filename.
-3. Run a manual prerelease against a disposable test package to validate OIDC and tarball inspection end to end.
-4. Migrate `ollama-sdk` first, then `dhanhq-sdk`, `coindcx-sdk`, `binance-sdk`, and `pine-ts`.
+| Check | Evidence |
+|---|---|
+| First release chain complete | versions **0.2.1** and **0.2.2** on the registry; `latest` = **0.2.2**, published 2026-11-29, **provenance present** |
+| Reviewed immutable tags | `v0.2.0`, `v0.2.1`, `v0.2.2` exist (and GitHub Releases for each) |
+| Called-workflow OIDC proven | the disposable canary `@nemesis-oss/release-oidc-canary` published **0.1.0-canary.1** (`latest`) and **0.1.0-canary.2** (`next`) through `release-manual.yml` — the open question from `docs/CONTRACTS.md` section B is answered with a real end-to-end publish |
+| Clean-consumer install | verified 2026-12-05: `@nemesis-oss/npm-release-kit@0.2.2` installed into an empty project — CLI binary (`npx npm-release-kit help`), ESM root import and the `/semver` subpath import all work; zero runtime dependencies |
+| Bootstrap pin retired | defaults pin the reviewed release `v0.2.2`; this repository's own publisher pins the reviewed main tip and rotates at the next release |
+
+Remaining adoption work (unchanged from the plan):
+
+1. Configure npm Trusted Publishing for each consuming package using its actual caller workflow filename.
+2. Migrate `ollama-sdk` first, then `dhanhq-sdk`, `coindcx-sdk`, `binance-sdk`, and `pine-ts` — each migration is a reviewed change that preserves the repository's existing stronger gates.
+3. Release notes for future releases follow [`docs/release-notes-template.md`](./docs/release-notes-template.md) (supported workflow inputs + tested constraints).
+
+## Contracts
+
+- [`docs/package-publication-contract.md`](./docs/package-publication-contract.md) — the npm package publication contract (plan B3)
+- [`docs/gem-release-contract.md`](./docs/gem-release-contract.md) — the Ruby gem release contract; the reusable workflow is hosted by `engineering-workflows` when the first gem consumer is ready (plan B4)
+- [`docs/release-model.md`](./docs/release-model.md), [`docs/trusted-publishing.md`](./docs/trusted-publishing.md) — the release and trusted-publishing models
 
 ## License
 
