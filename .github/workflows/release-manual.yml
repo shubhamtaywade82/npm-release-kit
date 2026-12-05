@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   publish:
-    uses: shubhamtaywade82/npm-release-kit/.github/workflows/npm-publish.yml@4b0ed864b8ee32cb2048c6949ef303be8aa60bb1
+    uses: shubhamtaywade82/npm-release-kit/.github/workflows/npm-publish.yml@0570321a8d3481ff1a694efa6e0a081e5d425708
     with:
       ref: ${{ github.sha }}
       dist-tag: ${{ inputs.tag }}
@@ -33,7 +33,8 @@ jobs:
       verify-script: "check"
       build-script: ""
       trusted-workflow-file: "release-manual.yml"
-      kit-ref: "4b0ed864b8ee32cb2048c6949ef303be8aa60bb1"
+      # Pinned to the reviewed main tip 0570321; rotate to the reviewed v0.2.3 tag once it exists.
+      kit-ref: "0570321a8d3481ff1a694efa6e0a081e5d425708"
     permissions:
       contents: read
       id-token: write

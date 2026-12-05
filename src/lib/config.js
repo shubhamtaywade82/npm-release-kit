@@ -19,7 +19,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   release: {
     provider: 'release-please',
     trustedWorkflowFile: 'release-please.yml',
-    kitRef: 'c420c1539a470d0784978cc6d8c7036693bb5b79',
+    kitRef: 'v0.2.2',
     tagPrefix: 'v',
   },
 });
