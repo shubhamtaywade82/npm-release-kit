@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   publish:
-    uses: shubhamtaywade82/npm-release-kit/.github/workflows/npm-publish.yml@7147a53b9754831b53465220e37e69e7f766584d
+    uses: shubhamtaywade82/npm-release-kit/.github/workflows/npm-publish.yml@ccd96d4995226efa92d49efc017fe25e67db4204
     with:
       ref: ${{ github.sha }}
       dist-tag: ${{ inputs.tag }}
