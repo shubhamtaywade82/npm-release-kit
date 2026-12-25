@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [0.3.1](https://github.com/shubhamtaywade82/npm-release-kit/compare/v0.3.0...v0.3.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **cli:** fix double-escaped regex and YAML quoting ([#15](https://github.com/shubhamtaywade82/npm-release-kit/issues/15)) ([36ac384](https://github.com/shubhamtaywade82/npm-release-kit/commit/36ac384556ab412aa300aed6ad6c6afa0c4efb42))
+
 ## [0.3.0](https://github.com/shubhamtaywade82/npm-release-kit/compare/v0.2.2...v0.3.0) (2026-12-24)
 
 
