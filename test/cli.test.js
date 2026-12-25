@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { yamlQuotedContents } from '../src/cli.js';
 
 const packageRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const cliPath = join(packageRoot, 'bin/npm-release-kit.js');
@@ -83,4 +84,31 @@ test('preview proposes a version without modifying package.json', async () => {
     const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
     assert.equal(manifest.version, '1.2.3');
   });
+});
+
+test('dispatch accepts valid workflow filenames and rejects invalid ones', async () => {
+  await withTempPackage(async (directory) => {
+    const binDir = join(directory, 'fake-bin');
+    const logPath = join(directory, 'gh-args.txt');
+    await mkdir(binDir, { recursive: true });
+    const ghPath = join(binDir, 'gh');
+    await writeFile(ghPath, `#!/bin/sh\nprintf '%s\\n' "$@" > "${logPath}"\n`, 'utf8');
+    await chmod(ghPath, 0o755);
+
+    const env = { ...process.env, PATH: `${binDir}:${process.env.PATH ?? ''}` };
+    const ok = spawnSync(process.execPath, [cliPath, 'dispatch', '--workflow', 'release-please.yml', '--ref', 'main', '--tag', 'latest'], { cwd: directory, env, encoding: 'utf8' });
+    assert.equal(ok.status, 0, ok.stderr || ok.stdout);
+    assert.equal(await readFile(logPath, 'utf8'), 'workflow\nrun\nrelease-please.yml\n--ref\nmain\n-f\ntag=latest\n');
+
+    const bad = spawnSync(process.execPath, [cliPath, 'dispatch', '--workflow', '../evil.yml'], { cwd: directory, env, encoding: 'utf8' });
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr, /Use --workflow/);
+
+    const badSlash = spawnSync(process.execPath, [cliPath, 'dispatch', '--workflow', 'release-please\\yml'], { cwd: directory, env, encoding: 'utf8' });
+    assert.notEqual(badSlash.status, 0);
+  });
+});
+
+test('yamlQuotedContents single-escapes YAML double-quoted characters', () => {
+  assert.equal(yamlQuotedContents('a\\b"c\nd\re'), 'a\\\\b\\"c\\nd\\re');
 });
