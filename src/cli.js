@@ -46,8 +46,8 @@ function printCheck(name, passed, detail = '') {
   console.log(`  [${mark}] ${name}${detail ? ` — ${detail}` : ''}`);
 }
 
-function yamlQuotedContents(value) {
-  return String(value).replaceAll('\\\\', '\\\\\\\\').replaceAll('"', '\\\\"').replaceAll('\n', '\\\\n').replaceAll('\r', '\\\\r');
+export function yamlQuotedContents(value) {
+  return String(value).replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n').replaceAll('\r', '\\r');
 }
 
 async function commandInit(options) {
@@ -230,7 +230,7 @@ async function commandDispatch(options) {
     const config = await loadConfig(options.config ?? '.npm-release-kit.json');
     workflow = config.release.trustedWorkflowFile;
   }
-  if (!/^[A-Za-z0-9._-]+\\.ya?ml$/.test(workflow)) {
+  if (!/^[A-Za-z0-9._-]+\.ya?ml$/.test(workflow)) {
     throw new Error('Use --workflow with a workflow filename such as release-please.yml or release-manual.yml.');
   }
   const ref = options.ref ?? 'main';
