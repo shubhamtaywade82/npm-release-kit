@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## [0.3.1](https://github.com/shubhamtaywade82/npm-release-kit/compare/v0.3.0...v0.3.1) (2026-12-25)
+## [0.3.1](https://github.com/shubhamtaywade82/npm-release-kit/compare/v0.3.0...v0.3.1) (2026-12-29)
 
 
 ### Bug Fixes
